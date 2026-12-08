@@ -321,7 +321,7 @@ test('ErrorResponse 经 GameLogic 使用当前语言弹窗、飘字、8002 重�
     ], [{ id: 20001, text: 'Gold' }]);
 
     r.socket.receive(serverPacket(r, 'ErrorResponse', { errorCode: 501, errorMessage: '' }, 1));
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(ui.windows.length, 1);
     assert.equal(ui.windows[0].content, 'Server unavailable');
 
@@ -334,7 +334,7 @@ test('ErrorResponse 经 GameLogic 使用当前语言弹窗、飘字、8002 重�
     assert.deepEqual(ui.flyNotices, ['Requires Gold, current 5', 'Unknown error (99999)']);
 
     r.socket.receive(serverPacket(r, 'ErrorResponse', { errorCode: 8002 }, 5));
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(ui.windows.length, 2);
     assert.equal(ui.windows[1].content, 'Logged in elsewhere');
     assert.equal(typeof ui.windows[1].confirmFunc, 'function');

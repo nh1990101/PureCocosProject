@@ -360,7 +360,7 @@ export class AnimationCom extends BaseComp {
         ++this._frameRequestId;
         // 随后立即断开显示，不必先跳回旧序列的第一帧。
         this.stop(false);
-        if (this.aniObj) {
+        if (isValid(this.aniObj, true)) {
             // 同时取消 BaseSprite 自己的图片请求，并归还它原有的动态图片持有。
             this.aniObj.releaseSprite(delaySeconds);
         }
@@ -449,7 +449,7 @@ export class AnimationCom extends BaseComp {
     }
 
     private restoreOutlineMaterial(): void {
-        if (this.aniObj && this.aniObj.customMaterial === this._outlineMaterialInstance) {
+        if (this._outlineMaterialInstance && isValid(this.aniObj, true) && this.aniObj.customMaterial === this._outlineMaterialInstance) {
             this.aniObj.customMaterial = this._defaultMaterial;
         }
     }
@@ -619,7 +619,7 @@ export class AnimationCom extends BaseComp {
         }
     }
     public SetFlipX(bol: boolean) {
-        if (this.aniObj) {
+        if (isValid(this.aniObj, true) && isValid(this.aniObj.node, true)) {
             var flixDir = bol ? -1 : 1;
             var scale = this.aniObj.node.scale;
             this.aniObj.node.setScale(flixDir * Math.abs(scale.x), scale.y);

@@ -379,6 +379,9 @@ export class AssetMgr extends Component {
 
     /** 从活跃池与回收池中移除指定节点。 */
     private static detachNodeFromPool(node: Node, poolKey?: string): void {
+        if (!node) {
+            return;
+        }
         const resolvedKey = poolKey || node['_poolKey'] || node['_prefabName'] || this.findPoolKeyByNode(node);
         if (resolvedKey) {
             this.removeNodeFromList(this._poolActive.get(resolvedKey), node);

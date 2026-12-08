@@ -1,4 +1,4 @@
-import { _decorator, CCFloat, EventTouch, Layout, Node, Prefab, UITransform, Vec2 } from 'cc';
+import { _decorator, CCFloat, EventTouch, isValid, Layout, Node, Prefab, UITransform, Vec2 } from 'cc';
 import { BaseRenderCell } from '../BaseRenderCell';
 import { AssetMgr } from '../../Common/AssetMgr';
 import { EdgeResistScrollView } from './EdgeResistScrollView';
@@ -84,16 +84,34 @@ export class ScrollList extends EdgeResistScrollView {
     }
 
     onDestroy() {
-        this._viewNode?.off(Node.EventType.SIZE_CHANGED, this.onViewSizeChanged, this);
+        // 节点树销毁时子节点 view 会先于本组件完成销毁，仅对仍有效的节点退订事件。
+        if (isValid(this._viewNode)) {
+            this._viewNode.off(Node.EventType.SIZE_CHANGED, this.onViewSizeChanged, this);
+        }
+        this._viewNode = null;
         this.node.off('scrolling', this.scrollCheck, this);
+        // 滑出可视区后脱离父节点的缓存项不会随节点树自动销毁，这里一并释放。
+        for (const node of this.pools) {
+            if (isValid(node, true) && !node.parent) {
+                node.destroy();
+            }
+        }
+        this.pools.length = 0;
     }
 
     private watchView() {
-        const viewNode = this.view?.node;
-        if (viewNode !== this._viewNode) {
-            this._viewNode?.off(Node.EventType.SIZE_CHANGED, this.onViewSizeChanged, this);
-            viewNode?.on(Node.EventType.SIZE_CHANGED, this.onViewSizeChanged, this);
+        const viewNode = this.view?.node ?? null;
+        if (viewNode === this._viewNode) {
+            return;
+        }
+        if (isValid(this._viewNode)) {
+            this._viewNode.off(Node.EventType.SIZE_CHANGED, this.onViewSizeChanged, this);
+        }
+        if (isValid(viewNode, true)) {
+            viewNode.on(Node.EventType.SIZE_CHANGED, this.onViewSizeChanged, this);
             this._viewNode = viewNode;
+        } else {
+            this._viewNode = null;
         }
     }
 
