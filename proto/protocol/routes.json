@@ -1,0 +1,7 @@
+{
+    "ReqClientHeartbeat": 120002,
+    "ResClientHeartbeat": 210002,
+    "ReqClientReconnect": 120003,
+    "ResClientReconnect": 210003,
+    "ErrorResponse": 1000
+}

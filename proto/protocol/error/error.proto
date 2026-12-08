@@ -1,0 +1,30 @@
+// ============================================================
+// 自动生成，请勿手动修改
+// 模块: error
+// 包含 1 个协议定义
+// ============================================================
+
+syntax = "proto3";
+
+import "dto/ErrorParamDTO.proto";
+
+// 协议号: 1000
+// 描述: 错误通知
+message ErrorResponse {
+
+  // 错误码，对应 ServerNoticeData.id。
+  int32 errorCode = 1;
+
+  // 服务间的诊断信息。发给玩家时始终为空，客户端按错误码和参数显示提示。
+  string errorMessage = 2;
+
+  // 来源(客户端或者内部进程通讯请求的协议号，方便排查错误来源)
+  int32 sourceCode = 3;
+
+  // 时间戳
+  int64 timestamp = 4;
+
+  // 多语言提示参数。列表位置依次对应翻译模板中的 {0}、{1} 等占位符。
+  repeated ErrorParamDTO params = 5;
+}
+

@@ -1,0 +1,31 @@
+{
+  "package_version": 2,
+  "name": "auto-texture-compress",
+  "version": "1.0.0",
+  "description": "构建前与资源导入时自动为 assets/remote/Res 下的 PNG/JPG 图片应用纹理压缩预设",
+  "author": "RPGCore",
+  "editor": ">=3.8.8",
+  "main": "./main.js",
+  "contributions": {
+    "builder": "./builder.js",
+    "menu": [
+      {
+        "path": "i18n:menu.extension/纹理压缩",
+        "label": "立即同步 Res 压缩预设",
+        "message": "sync-res-presets"
+      }
+    ],
+    "messages": {
+      "sync-res-presets": {
+        "methods": [
+          "syncResPresets"
+        ]
+      },
+      "asset-db:asset-add": {
+        "methods": [
+          "onAssetAdded"
+        ]
+      }
+    }
+  }
+}

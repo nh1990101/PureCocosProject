@@ -1,0 +1,10 @@
+{
+  "targetDir": "db://assets/remote/Res/",
+  "excludeDirs": [],
+  "extensionPresets": {
+    ".png": "UI-alpha",
+    ".jpg": "UI-JPG",
+    ".jpeg": "UI-JPG"
+  },
+  "overwriteExisting": true
+}

@@ -1,0 +1,21 @@
+{
+  "package_version": 2,
+  "name": "game-font-tools",
+  "version": "1.0.0",
+  "description": "选择游戏字体、统一场景和预制体文字、按文案重新生成字体。",
+  "author": "RPGCore",
+  "editor": ">=3.8.8",
+  "main": "./main.js",
+  "contributions": {
+    "menu": [
+      { "path": "i18n:menu.extension/游戏字体", "label": "替换游戏字体…", "message": "replace-font" },
+      { "path": "i18n:menu.extension/游戏字体", "label": "统一场景和预制体字体", "message": "apply-font" },
+      { "path": "i18n:menu.extension/游戏字体", "label": "重新生成当前字体", "message": "generate-font" }
+    ],
+    "messages": {
+      "replace-font": { "methods": ["replaceFont"] },
+      "apply-font": { "methods": ["applyFont"] },
+      "generate-font": { "methods": ["generateFont"] }
+    }
+  }
+}
