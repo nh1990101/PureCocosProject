@@ -78,7 +78,7 @@ export class AssetMgr extends Component {
                     node.destroy();
                 }
             } else {
-                if (node && isValid(node, true)) {
+                if (isValid(node)) {
                     node.destroy();
                 }
                 this.releaseRes(managed.key, releaseDelaySeconds);

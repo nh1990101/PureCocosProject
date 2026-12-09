@@ -92,7 +92,7 @@ export class ScrollList extends EdgeResistScrollView {
         this.node.off('scrolling', this.scrollCheck, this);
         // 滑出可视区后脱离父节点的缓存项不会随节点树自动销毁，这里一并释放。
         for (const node of this.pools) {
-            if (isValid(node, true) && !node.parent) {
+            if (isValid(node) && !node.parent) {
                 node.destroy();
             }
         }

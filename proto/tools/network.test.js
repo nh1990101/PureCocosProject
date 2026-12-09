@@ -340,6 +340,96 @@ test('ErrorResponse 经 GameLogic 使用当前语言弹窗、飘字、8002 重�
     assert.equal(typeof ui.windows[1].confirmFunc, 'function');
 });
 
+function createWindowManagerForDestroyTest(createManagedPrefab) {
+    const { UIMananger } = load('assets/script/Component/UIMananger.ts', {
+        _decorator: { ccclass: () => value => value },
+        Component: class {},
+        Tools: { getClsName: type => type.name },
+        Vec2: { ZERO: {} },
+        AssetMgr: { createManagedPrefab },
+        isValid: (value, strictMode) => value != null && !value.destroyed && !(strictMode && value.toDestroy),
+        log() {},
+    }, ['UIMananger']);
+    const ui = new UIMananger();
+    ui.onLoad();
+    return ui;
+}
+
+function destroyWindowManager(ui) {
+    ui.toDestroy = true;
+    ui.onDestroy();
+    // 模拟 Cocos 析构时清除实例持有的队列和 Map 引用。
+    ui._showQueue = null;
+    ui._loadingWins = null;
+    ui._winShowTokens = null;
+    ui.win = null;
+    ui.destroyed = true;
+}
+
+test('管理器销毁后共享加载的开窗请求仍返回实例或原加载错误', { timeout: 1000 }, async () => {
+    class SharedWin {}
+    class FailedWin {}
+    const sharedLoad = Promise.withResolvers();
+    const failedLoad = Promise.withResolvers();
+    const loadError = new Error('prefab load failed');
+    const loadPaths = [];
+    const ui = createWindowManagerForDestroyTest(url => {
+        loadPaths.push(url);
+        return url === 'Windows/SharedWin' ? sharedLoad.promise : failedLoad.promise;
+    });
+    let showCount = 0;
+    let destroyCount = 0;
+    const win = {
+        node: {
+            destroy() {
+                destroyCount++;
+            },
+        },
+        showWin() {
+            showCount++;
+        },
+    };
+    const requests = [ui.showWin(SharedWin), ui.showWin(SharedWin), ui.showWin(FailedWin)];
+    const settled = Promise.allSettled(requests);
+    destroyWindowManager(ui);
+    sharedLoad.resolve(win);
+    failedLoad.reject(loadError);
+
+    assert.deepEqual(loadPaths, ['Windows/SharedWin', 'Windows/FailedWin']);
+    assert.deepEqual(await settled, [
+        { status: 'fulfilled', value: win },
+        { status: 'fulfilled', value: win },
+        { status: 'rejected', reason: loadError },
+    ]);
+    assert.equal(showCount, 0);
+    assert.equal(destroyCount, 1);
+});
+
+test('开窗队列在管理器销毁后仍传回已先发生的加载失败', { timeout: 1000 }, async () => {
+    class FailingWin {}
+    const loading = Promise.withResolvers();
+    const loadError = new Error('queue head load failed');
+    const ui = createWindowManagerForDestroyTest();
+    ui.getOrCreateWin = () => loading.promise;
+    const request = ui.showWin(FailingWin);
+    loading.reject(loadError);
+    destroyWindowManager(ui);
+
+    await assert.rejects(request, error => error === loadError);
+});
+
+test('管理器销毁后预制体加载清理保留原异常', { timeout: 1000 }, async () => {
+    class FailingWin {}
+    const loading = Promise.withResolvers();
+    const loadError = new Error('managed prefab load failed');
+    const ui = createWindowManagerForDestroyTest(() => loading.promise);
+    const request = ui.createWin('FailingWin', FailingWin, null);
+    destroyWindowManager(ui);
+    loading.reject(loadError);
+
+    await assert.rejects(request, error => error === loadError);
+});
+
 test('超时、离线、缺失路由、发送失败和坏帧均及时处理', async t => {
     const r = await connected(t);
     await assert.rejects(r.network.request(r.ProtoRequestType.ReqClientReconnect, {}, undefined, 5), /超时/);

@@ -91,7 +91,7 @@ export class UIMananger extends Component {
         this._emptyStackFallbackScheduled = false;
         this._activeImmediateShowCount = 0;
         this._loadingCount = 0;
-        if (isValid(this.winLoading, true)) {
+        if (isValid(this.winLoading)) {
             this.winLoading.active = false;
         }
         if (UIMananger.instance === this) {
@@ -204,6 +204,9 @@ export class UIMananger extends Component {
     }
 
     private shouldSkipQueuedRequest(request: IShowWinRequest): boolean {
+        if (!isValid(this, true)) {
+            return true;
+        }
         return !this.isActiveQueuedRequest(request) || (request.isFullScene && this.hasLaterActiveFullSceneRequest(request));
     }
 
@@ -213,11 +216,13 @@ export class UIMananger extends Component {
             return;
         }
         this._isDrainingShowQueue = true;
+        // 析构会清空实例字段，保留本批队列以便结算已提交的请求。
+        const showQueue = this._showQueue;
         try {
-            while (this._showQueue.length > 0) {
-                const request = this._showQueue[0];
+            while (showQueue.length > 0) {
+                const request = showQueue[0];
                 if (this.shouldSkipQueuedRequest(request)) {
-                    this._showQueue.shift();
+                    showQueue.shift();
                     void this.finishSkippedRequest(request);
                     continue;
                 }
@@ -226,19 +231,19 @@ export class UIMananger extends Component {
                 try {
                     win = await Promise.race([request.loadPromise, request.cancelPromise]);
                 } catch (error) {
-                    this._showQueue.shift();
+                    showQueue.shift();
                     this.logShowWinFailure(request.winName, error);
                     request.reject(error);
                     continue;
                 }
-                this._showQueue.shift();
+                showQueue.shift();
                 if (!win || this.shouldSkipQueuedRequest(request)) {
                     void this.finishSkippedRequest(request);
                     continue;
                 }
 
                 try {
-                    if (isValid(this, true) && isValid(win, true) && isValid(win.node, true)) {
+                    if (isValid(win, true) && isValid(win.node, true)) {
                         request.isFullScene = Boolean(win.Is_FullScene);
                         if (this.shouldSkipQueuedRequest(request)) {
                             this.cleanupSkippedWin(request.winName, win);
@@ -254,9 +259,9 @@ export class UIMananger extends Component {
                 }
             }
         } finally {
-            this._isDrainingShowQueue = false;
             if (isValid(this, true)) {
-                if (this._showQueue.length > 0) {
+                this._isDrainingShowQueue = false;
+                if (showQueue.length > 0) {
                     void this.drainShowQueue();
                 } else {
                     this.flushEmptyStackCheck();
@@ -367,13 +372,15 @@ export class UIMananger extends Component {
         } catch {
             // 实际开窗流程负责记录错误并把原始异常返回给调用方。
         } finally {
-            if (isValid(this, true)) {
+            if (isValid(this)) {
                 this.endLoading();
             }
         }
     }
 
     private async createWin(winName: string, winClass: new () => BaseWin, parentNode: Node): Promise<BaseWin> {
+        // 加载完成时管理器可能已析构，只清理本次加载所属的 Map。
+        const loadingWins = this._loadingWins;
         try {
             const win = await AssetMgr.createManagedPrefab(`Windows/${winName}`, Vec2.ZERO, parentNode, winClass);
             if (!win) {
@@ -393,7 +400,7 @@ export class UIMananger extends Component {
             }
             return win;
         } finally {
-            this._loadingWins.delete(winName);
+            loadingWins.delete(winName);
         }
     }
 
@@ -604,7 +611,7 @@ export class UIMananger extends Component {
         }
         this.win.delete(winName);
         this.removeParentWinRefs(win);
-        if (isValid(win.node, true)) {
+        if (isValid(win.node)) {
             win.node.destroy();
         }
     }

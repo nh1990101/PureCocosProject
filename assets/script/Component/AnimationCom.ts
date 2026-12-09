@@ -619,7 +619,7 @@ export class AnimationCom extends BaseComp {
         }
     }
     public SetFlipX(bol: boolean) {
-        if (isValid(this.aniObj, true) && isValid(this.aniObj.node, true)) {
+        if (isValid(this.aniObj) && isValid(this.aniObj.node, true)) {
             var flixDir = bol ? -1 : 1;
             var scale = this.aniObj.node.scale;
             this.aniObj.node.setScale(flixDir * Math.abs(scale.x), scale.y);
